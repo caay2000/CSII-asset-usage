@@ -13,5 +13,4 @@ Repo `caay2000/CSII-asset-usage`. Uso en `README.md`, diseño en `docs/feature/`
 
 ## Estado
 
-- Interno: no publicar mientras no se pida.
-- La copia local está en `fix/object-removal-surface-picker` (PRs mergeados); volver a `master` antes de seguir.
+- Mod interno: no publicarlo en Paradox Mods mientras no se pida. El repo de GitHub es público.
