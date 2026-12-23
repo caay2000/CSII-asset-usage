@@ -47,3 +47,7 @@ Only cities loaded with the mod count, so load each city you play at least once 
 
 - Tests: `dotnet test AssetUsage.Tests`
 - Deploy (game closed): `dotnet build AssetUsage -p:Deploy=true` copies the DLL to `Mods/asset-usage`.
+
+## License
+
+MIT License.
