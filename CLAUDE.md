@@ -1,16 +1,16 @@
 # Asset Usage
 
-Repo `caay2000/CSII-asset-usage`. Uso en `README.md`, diseño en `docs/feature/`.
+Repo `caay2000/CSII-asset-usage`. Usage in `README.md`, design in `docs/feature/`.
 
-## Qué se ha hecho y por qué
+## What was done and why
 
-- Inventaría los assets cargados, registra cuáles usan las ciudades e informa de los packs sin usar
-  (`tools/usage_report.py`), para recortar el tiempo de arranque. No borra ni desactiva packs.
-- El inventario no bloquea la carga: se reutiliza o se construye a ratos (antes, 15–58 s parados).
-- Desde 0.1.6: diagnóstico de problemas de carga (prefabs que faltan, nodos rotos) y arreglos con
-  confirmación, incluido limpiar registros huérfanos de Better Bulldozer (0.1.12).
-- Mod aparte para no mezclarlo con Collections Builder.
+- Inventories the loaded assets, records which ones the cities use and reports unused packs
+  (`tools/usage_report.py`), to cut startup time. It never deletes or disables packs.
+- The inventory does not block loading: it is reused or built in slices (before, it froze the game for 15-58 s).
+- Since 0.1.6: load-problem diagnostics (missing prefabs, broken nodes) and fixes with confirmation, including
+  cleaning orphaned Better Bulldozer records (0.1.12).
+- Separate mod to keep it apart from Collections Builder.
 
-## Estado
+## Status
 
-- Mod interno: no publicarlo en Paradox Mods mientras no se pida. El repo de GitHub es público.
+- Internal mod: do not publish it on Paradox Mods unless asked. The GitHub repo is public (MIT, `LICENSE`).
