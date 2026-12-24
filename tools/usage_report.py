@@ -157,6 +157,58 @@ def human(size):
         size /= 1024
 
 
+HEAVY_TRIANGLES = 5000
+HEAVY_SHARE = 0.1
+SHARE_FLOOR = 500
+TRIANGLE_ROWS = 2000
+
+
+def far_triangles(levels):
+    return levels[:3][-1]
+
+
+def is_heavy(levels):
+    far = far_triangles(levels)
+    return far > HEAVY_TRIANGLES or (far > SHARE_FLOOR and far > levels[0] * HEAVY_SHARE)
+
+
+def triangle_rows(inventory, used):
+    rows = []
+    for key, prefab in inventory["prefabs"].items():
+        levels = prefab.get("triangles")
+        packs = [inventory["packs"][p] for p in prefab["packs"]]
+        if not levels or any(p["source"] == "game" for p in packs):
+            continue
+        rows.append({
+            "name": key.split(":", 1)[1], "packs": prefab["packs"], "levels": levels,
+            "heavy": is_heavy(levels), "used": used[key][0] if key in used else "",
+        })
+    rows.sort(key=lambda r: (not r["heavy"], -far_triangles(r["levels"]), -r["levels"][0], r["name"]))
+    return rows
+
+
+def triangles_section(triangles, names):
+    shown = triangles[:TRIANGLE_ROWS]
+    body = []
+    for r in shown:
+        pack = ", ".join(names.get(p, p) for p in r["packs"])
+        cells = [f"<td>{html.escape(r['name'])}</td>", f"<td>{html.escape(pack)}</td>"]
+        for level in range(3):
+            value = r["levels"][level] if level < len(r["levels"]) else None
+            cells.append(f'<td class="num" data-v="{-1 if value is None else value}">{"—" if value is None else f"{value:,}"}</td>')
+        cells.append(f"<td>{HEAVY if r['heavy'] else ''}</td>")
+        cells.append(f"<td>{r['used'] or 'no'}</td>")
+        body.append(f'<tr data-s="{html.escape((r["name"] + " " + pack).lower())}">{"".join(cells)}</tr>')
+    head = "".join(f'<th><button type="button">{h}</button></th>' for h in ("Asset", "Pack", "LOD0", "LOD1", "LOD2", "Flag", "Used"))
+    heavy = sum(r["heavy"] for r in triangles)
+    omitted = f" Showing {len(shown):,} of {len(triangles):,}." if len(triangles) > len(shown) else ""
+    table_html = (f"<div class='scroll'><table class='sortable'><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
+                  if shown else '<p class="empty">No triangle counts. Load a city with mod 0.1.13 or later.</p>')
+    return (f'<section id="triangles"><h2>Triangles <span class="n">{len(triangles)}</span></h2>'
+            f"<p>Own meshes of each object from outside the game. {heavy} flagged heavy: the furthest level has more than "
+            f"{HEAVY_TRIANGLES:,} triangles, or more than {SHARE_FLOOR} and over {HEAVY_SHARE:.0%} of LOD0.{omitted}</p>{table_html}</section>")
+
+
 def build(args):
     data = args.data
     inventory = load_json(os.path.join(data, "inventory.json"))
@@ -205,7 +257,7 @@ def build(args):
         })
     link_dependencies(rows, decisions, inventory["packs"])
 
-    write_html(args, rows, usage, cities, gone)
+    write_html(args, rows, usage, cities, gone, triangle_rows(inventory, used))
     write_candidates(args, rows)
 
 
@@ -269,12 +321,14 @@ button{font:inherit;font-size:12px;font-weight:600;padding:3px 10px;border-radiu
 button.keep[aria-pressed="true"]{color:var(--prot);background:var(--prot-bg);border-color:var(--prot)}
 button.drop[aria-pressed="true"]{color:var(--excl);background:var(--excl-bg);border-color:var(--excl)}
 button.save{padding:6px 12px}
+th button{font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0}
 .dirty{font-size:12px;color:var(--excl)}
 .empty{color:var(--muted);font-style:italic}
 """
 
 COUNTED = '<span class="pill used">counted</span>'
 LEFT_OUT = '<span class="pill unattributed">left out</span>'
+HEAVY = '<span class="pill excluded">heavy</span>'
 
 SCRIPT = """
 (function(){
@@ -354,6 +408,17 @@ top=Math.min(Math.max(8,top),window.innerHeight-h-8);
 preview.src=t.currentSrc||t.src;preview.style.left=left+'px';preview.style.top=top+'px';preview.hidden=false;});
 document.addEventListener('mouseout',function(e){if(e.target.classList&&e.target.classList.contains('thumb'))preview.hidden=true;});
 window.addEventListener('scroll',function(){preview.hidden=true;},{passive:true});
+document.querySelectorAll('table.sortable th button').forEach(function(btn){
+btn.addEventListener('click',function(){
+var th=btn.parentNode,i=th.cellIndex,body=th.closest('table').tBodies[0];
+var numeric=body.rows.length&&body.rows[0].cells[i].hasAttribute('data-v');
+var down=th.getAttribute('aria-sort')!==(numeric?'descending':'ascending');
+if(!numeric)down=!down;
+th.parentNode.querySelectorAll('th').forEach(function(h){h.removeAttribute('aria-sort');});
+th.setAttribute('aria-sort',down?'descending':'ascending');
+Array.prototype.slice.call(body.rows).sort(function(x,y){
+var a=x.cells[i],b=y.cells[i],c=numeric?a.dataset.v-b.dataset.v:a.textContent.localeCompare(b.textContent);
+return down?-c:c;}).forEach(function(r){body.appendChild(r);});});});
 document.getElementById('q').addEventListener('input',function(e){var q=e.target.value.toLowerCase();
 document.querySelectorAll('tr[data-s]').forEach(function(r){r.hidden=q&&r.dataset.s.indexOf(q)<0;});});
 })();
@@ -427,7 +492,7 @@ def lists_json(args, rows):
     return json.dumps(lists).replace("</", "<\\/")
 
 
-def write_html(args, rows, usage, cities, gone):
+def write_html(args, rows, usage, cities, gone, triangles):
     by_id = {r["id"]: r for r in rows}
     by = defaultdict(list)
     for r in rows:
@@ -451,6 +516,7 @@ def write_html(args, rows, usage, cities, gone):
     sections = []
     for key, title, note in STATUSES:
         sections.append(f'<section id="{key}"><h2>{title} <span class="n" data-count="{key}">{len(by[key])}</span></h2><p>{note}</p>{table(key, by[key], by_id)}</section>')
+    triangles_tile = f'<a class="tile" href="#triangles"><b>{sum(r["heavy"] for r in triangles)}</b><span class="pill excluded">Heavy LODs</span></a>'
     listed_used = sorted(r["name"] for r in rows if r["listed"] == "excluded" and r["base"] == "used")
     warning = (f"<section><h2>Excluded but used <span class='n'>{len(listed_used)}</span></h2>"
                f"<p>Listed in excluded.txt, but a counted city uses them, so they stay under Used: "
@@ -469,7 +535,7 @@ def write_html(args, rows, usage, cities, gone):
 <style>{STYLE}</style>
 <script type="application/json" id="lists">{lists_json(args, rows)}</script>
 <nav class="bar" aria-label="Sections"><div class="in">
-<div class="tiles">{tiles}</div>
+<div class="tiles">{tiles}{triangles_tile}</div>
 <div class="row"><input id="q" type="search" aria-label="Filter packs by name or id" placeholder="Filter packs by name or id">
 <button type="button" class="save" id="save-protected">Save protected.txt</button>
 <button type="button" class="save" id="save-excluded">Save excluded.txt</button>
@@ -486,6 +552,7 @@ def write_html(args, rows, usage, cities, gone):
 <p>Only cities loaded with the mod count. A pack used only in a city you have not loaded since installing the mod shows up as a candidate.</p>
 <div class="scroll"><table><tr><th>Name</th><th>Id</th><th>First seen</th><th>Last seen</th><th></th></tr>{city_rows}</table></div></section>
 {"".join(sections)}
+{triangles_section(triangles, {r["id"]: r["name"] for r in rows})}
 {warning}
 <section><h2>Used packs not loaded now <span class="n">{len(gone)}</span></h2><ul>{gone_rows or '<li class="empty">None.</li>'}</ul></section>
 </div>

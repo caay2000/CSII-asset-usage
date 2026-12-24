@@ -41,6 +41,11 @@ both. Protected packs are never candidates, and `excluded.txt` is the list of pa
 take one pack id or Paradox Mods id per line; text after `#` is ignored. Saving keeps the lines and comments the report has no row for. If the
 browser downloads the file instead of asking where to save it, move it from Downloads into that folder.
 
+The `Triangles` section lists every object from outside the game that has its own meshes, with the triangles of LOD0,
+LOD1 and LOD2 and whether a counted city uses it. Click a column to sort. An asset is flagged heavy when its furthest
+of those levels has more than 5,000 triangles, or more than 500 and over 10 % of LOD0. Props attached to a building
+are listed on their own and are not added to it. The table shows at most 2,000 assets, heaviest first.
+
 Only cities loaded with the mod count, so load each city you play at least once before trusting the candidates.
 
 ## Build
