@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.13 (2026-12-24)
+- The inventory records the triangles of each LOD level for every object with its own meshes.
+- The report has a `Triangles` section for assets from outside the game, sortable, that flags heavy distant LODs.
+
 ## 0.1.12 (2026-11-22)
 - `Remove all` de objetos limpia también los registros de Better Bulldozer de objetos que faltan y su entrada en el
   edificio. Solo se aplica al pulsar el botón. Si se reinstala el mod del objeto, puede volver a aparecer en su edificio.

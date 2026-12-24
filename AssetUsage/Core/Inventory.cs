@@ -25,6 +25,8 @@ namespace AssetUsage.Core
         public List<string> Packs { get; set; } = new List<string>();
 
         public List<string> Refs { get; set; } = new List<string>();
+
+        public List<int> Triangles { get; set; }
     }
 
     public sealed class Inventory
@@ -64,6 +66,14 @@ namespace AssetUsage.Core
                 {
                     prefab.Refs.Add(target);
                 }
+            }
+        }
+
+        public void SetTriangles(string key, List<int> triangles)
+        {
+            if (triangles != null && Prefabs.TryGetValue(key, out var prefab))
+            {
+                prefab.Triangles = triangles;
             }
         }
 

@@ -126,6 +126,7 @@ namespace AssetUsage
                 }
 
                 building.Add(types[index], names[index], PackResolver.Resolve(OriginOf(prefab)), Dependencies(prefab, components, dependencies));
+                building.SetTriangles(keys[index], TrianglesOf(prefab));
             }
             catch (Exception e)
             {
@@ -136,6 +137,44 @@ namespace AssetUsage
 
                 building.Add(types[index], names[index], new PackRef { Id = PackSource.Unknown + ":error", Source = PackSource.Unknown, Name = "Could not read" }, Array.Empty<string>());
             }
+        }
+
+        static List<int> TrianglesOf(PrefabBase prefab)
+        {
+            if (!(prefab is ObjectGeometryPrefab geometry) || geometry.m_Meshes == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var meshes = new List<IReadOnlyList<int>>();
+                foreach (var info in geometry.m_Meshes)
+                {
+                    if (info?.m_Mesh is RenderPrefab mesh)
+                    {
+                        meshes.Add(LevelsOf(mesh));
+                    }
+                }
+
+                return LodTriangles.Sum(meshes);
+            }
+            catch (Exception e)
+            {
+                Mod.Log.Warn($"Could not count the triangles of {KeyOf(prefab)}: {e.Message}");
+                return null;
+            }
+        }
+
+        static IReadOnlyList<int> LevelsOf(RenderPrefab mesh)
+        {
+            var levels = new List<int> { mesh.indexCount / 3 };
+            if (mesh.TryGet<LodProperties>(out var lods) && lods.m_LodMeshes != null)
+            {
+                levels.AddRange(lods.m_LodMeshes.Where(l => l != null).Select(l => l.indexCount / 3).OrderByDescending(t => t));
+            }
+
+            return levels;
         }
 
         static string KeyOf(PrefabBase prefab) => Inventory.Key(prefab.GetType().Name, prefab.name);

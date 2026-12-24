@@ -32,6 +32,20 @@ namespace AssetUsage.Tests
         }
 
         [Fact]
+        public void Triangles_add_up_per_level_and_a_mesh_without_a_level_keeps_its_last_one()
+        {
+            var triangles = LodTriangles.Sum(new[] { new[] { 1000, 200, 50 }, new[] { 300 } });
+
+            Assert.Equal(new[] { 1300, 500, 350 }, triangles);
+        }
+
+        [Fact]
+        public void An_object_without_meshes_has_no_triangle_counts()
+        {
+            Assert.Null(LodTriangles.Sum(new int[0][]));
+        }
+
+        [Fact]
         public void Reference_cycles_end()
         {
             var indirect = Propagation.Indirect(new[] { "StaticObjectPrefab:Loop1" }, Graph().RefsOf);
