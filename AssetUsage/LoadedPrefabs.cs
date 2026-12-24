@@ -148,12 +148,12 @@ namespace AssetUsage
 
             try
             {
-                var meshes = new List<IReadOnlyList<int>>();
+                var meshes = new List<MeshLevels>();
                 foreach (var info in geometry.m_Meshes)
                 {
                     if (info?.m_Mesh is RenderPrefab mesh)
                     {
-                        meshes.Add(LevelsOf(mesh));
+                        meshes.Add(new MeshLevels((int)info.m_RequireState, LevelsOf(mesh)));
                     }
                 }
 
@@ -166,15 +166,15 @@ namespace AssetUsage
             }
         }
 
-        static IReadOnlyList<int> LevelsOf(RenderPrefab mesh)
+        static int[] LevelsOf(RenderPrefab mesh)
         {
             var levels = new List<int> { mesh.indexCount / 3 };
             if (mesh.TryGet<LodProperties>(out var lods) && lods.m_LodMeshes != null)
             {
-                levels.AddRange(lods.m_LodMeshes.Where(l => l != null).Select(l => l.indexCount / 3).OrderByDescending(t => t));
+                levels.AddRange(lods.m_LodMeshes.Where(l => l != null).OrderByDescending(l => l.GetIndexCountForLOD()).Select(l => l.indexCount / 3));
             }
 
-            return levels;
+            return levels.ToArray();
         }
 
         static string KeyOf(PrefabBase prefab) => Inventory.Key(prefab.GetType().Name, prefab.name);

@@ -4,19 +4,38 @@ using System.Linq;
 
 namespace AssetUsage.Core
 {
+    public sealed class MeshLevels
+    {
+        public MeshLevels(int state, params int[] levels)
+        {
+            State = state;
+            Levels = levels;
+        }
+
+        public int State { get; }
+
+        public IReadOnlyList<int> Levels { get; }
+    }
+
     public static class LodTriangles
     {
-        public static List<int> Sum(IReadOnlyList<IReadOnlyList<int>> meshes)
+        public static List<int> Sum(IReadOnlyList<MeshLevels> meshes)
         {
-            int levels = meshes.Count == 0 ? 0 : meshes.Max(m => m.Count);
-            if (levels == 0)
+            var drawable = meshes.Where(m => m.Levels.Count > 0).ToList();
+            if (drawable.Count == 0)
             {
                 return null;
             }
 
+            int levels = drawable.Max(m => m.Levels.Count);
+            var always = drawable.Where(m => m.State == 0).ToList();
+            var variants = drawable.Where(m => m.State != 0).GroupBy(m => m.State).ToList();
             return Enumerable.Range(0, levels)
-                .Select(level => meshes.Where(m => m.Count > 0).Sum(m => m[Math.Min(level, m.Count - 1)]))
+                .Select(level => At(always, level) + variants.Select(v => At(v, level)).DefaultIfEmpty(0).Max())
                 .ToList();
         }
+
+        static int At(IEnumerable<MeshLevels> meshes, int level) =>
+            meshes.Sum(m => m.Levels[Math.Min(level, m.Levels.Count - 1)]);
     }
 }

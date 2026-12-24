@@ -198,10 +198,10 @@ def triangles_section(triangles, names):
             cells.append(f'<td class="num" data-v="{-1 if value is None else value}">{"—" if value is None else f"{value:,}"}</td>')
         cells.append(f"<td>{HEAVY if r['heavy'] else ''}</td>")
         cells.append(f"<td>{r['used'] or 'no'}</td>")
-        body.append(f'<tr data-s="{html.escape((r["name"] + " " + pack).lower())}">{"".join(cells)}</tr>')
+        body.append(f'<tr data-s="{html.escape(" ".join([r["name"], pack] + r["packs"]).lower())}">{"".join(cells)}</tr>')
     head = "".join(f'<th><button type="button">{h}</button></th>' for h in ("Asset", "Pack", "LOD0", "LOD1", "LOD2", "Flag", "Used"))
     heavy = sum(r["heavy"] for r in triangles)
-    omitted = f" Showing {len(shown):,} of {len(triangles):,}." if len(triangles) > len(shown) else ""
+    omitted = f" Showing {len(shown):,} of {len(triangles):,}: heavy ones first, then by the furthest level." if len(triangles) > len(shown) else ""
     table_html = (f"<div class='scroll'><table class='sortable'><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
                   if shown else '<p class="empty">No triangle counts. Load a city with mod 0.1.13 or later.</p>')
     return (f'<section id="triangles"><h2>Triangles <span class="n">{len(triangles)}</span></h2>'

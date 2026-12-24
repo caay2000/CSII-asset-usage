@@ -34,15 +34,23 @@ namespace AssetUsage.Tests
         [Fact]
         public void Triangles_add_up_per_level_and_a_mesh_without_a_level_keeps_its_last_one()
         {
-            var triangles = LodTriangles.Sum(new[] { new[] { 1000, 200, 50 }, new[] { 300 } });
+            var triangles = LodTriangles.Sum(new[] { new MeshLevels(0, 1000, 200, 50), new MeshLevels(0, 300) });
 
             Assert.Equal(new[] { 1300, 500, 350 }, triangles);
         }
 
         [Fact]
+        public void Only_the_heaviest_state_variant_adds_to_the_meshes_that_are_always_drawn()
+        {
+            var triangles = LodTriangles.Sum(new[] { new MeshLevels(0, 100, 10), new MeshLevels(1, 500, 50), new MeshLevels(2, 300, 80) });
+
+            Assert.Equal(new[] { 600, 90 }, triangles);
+        }
+
+        [Fact]
         public void An_object_without_meshes_has_no_triangle_counts()
         {
-            Assert.Null(LodTriangles.Sum(new int[0][]));
+            Assert.Null(LodTriangles.Sum(new MeshLevels[0]));
         }
 
         [Fact]
