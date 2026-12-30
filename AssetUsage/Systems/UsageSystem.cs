@@ -196,12 +196,11 @@ namespace AssetUsage.Systems
 
             var previous = loaded?.Inventory ?? known;
             loaded = LoadedPrefabs.Snapshot(prefabSystem);
+            loaded.Seed(previous);
             if (TryReuseSaved())
             {
                 return;
             }
-
-            loaded.Seed(previous);
 
             Mod.Log.Info(saved == null ? "The loaded prefabs changed; building the inventory over the next frames." : "The saved inventory is still being read; building the inventory over the next frames.");
         }
