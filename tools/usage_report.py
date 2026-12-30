@@ -187,22 +187,31 @@ def triangle_rows(inventory, used):
     return rows
 
 
-def triangles_section(triangles, names):
+def pack_link(pack_id, by_id):
+    row = by_id.get(pack_id)
+    if not row:
+        return html.escape(pack_id)
+    return link(row)
+
+
+def triangles_section(triangles, by_id):
     shown = triangles[:TRIANGLE_ROWS]
     body = []
     for r in shown:
-        pack = ", ".join(names.get(p, p) for p in r["packs"])
-        cells = [f"<td>{html.escape(r['name'])}</td>", f"<td>{html.escape(pack)}</td>"]
+        pack = ", ".join(by_id[p]["name"] if p in by_id else p for p in r["packs"])
+        pack_cell = ", ".join(pack_link(p, by_id) for p in r["packs"])
+        mod_ids = ", ".join(by_id[p]["pdxId"] if p in by_id and by_id[p]["pdxId"] else p for p in r["packs"])
+        cells = [f"<td>{html.escape(r['name'])}</td>", f"<td>{pack_cell}</td>", f'<td><span class="id">{html.escape(mod_ids)}</span></td>']
         for level in range(3):
             value = r["levels"][level] if level < len(r["levels"]) else None
             cells.append(f'<td class="num" data-v="{-1 if value is None else value}">{"—" if value is None else f"{value:,}"}</td>')
-        cells.append(f"<td>{HEAVY if r['heavy'] else ''}</td>")
-        cells.append(f"<td>{r['used'] or 'no'}</td>")
+        cells.append(f"<td class=\"fit\">{HEAVY if r['heavy'] else ''}</td>")
+        cells.append(f"<td class=\"fit\">{r['used'] or 'no'}</td>")
         body.append(f'<tr data-s="{html.escape(" ".join([r["name"], pack] + r["packs"]).lower())}">{"".join(cells)}</tr>')
-    head = "".join(f'<th><button type="button">{h}</button></th>' for h in ("Asset", "Pack", "LOD0", "LOD1", "LOD2", "Flag", "Used"))
+    head = "".join(f'<th><button type="button">{h}</button></th>' for h in ("Asset", "Pack", "Mod id", "LOD0", "LOD1", "LOD2", "Flag", "Used"))
     heavy = sum(r["heavy"] for r in triangles)
     omitted = f" Showing {len(shown):,} of {len(triangles):,}: heavy ones first, then by the furthest level." if len(triangles) > len(shown) else ""
-    table_html = (f"<div class='scroll'><table class='sortable'><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
+    table_html = (f"<div class='scroll'><table class='sortable tri'><colgroup><col style='width:26%'><col style='width:24%'><col style='width:9%'><col style='width:9%'><col style='width:9%'><col style='width:9%'><col style='width:7%'><col style='width:7%'></colgroup><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table></div>"
                   if shown else '<p class="empty">No triangle counts. Load a city with mod 0.1.13 or later.</p>')
     return (f'<section id="triangles"><h2>Triangles <span class="n">{len(triangles)}</span></h2>'
             f"<p>Own meshes of each object from outside the game. {heavy} flagged heavy: the furthest level has more than "
@@ -310,6 +319,9 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:righ
 .needed.conflict{color:var(--excl);font-weight:600}
 td.id,.id,.ex,.why{font-family:var(--mono);font-size:12px;color:var(--muted)}
 td.act{white-space:nowrap}
+table.tri{table-layout:fixed;min-width:900px}
+table.tri td{overflow-wrap:anywhere}
+table.tri td.num,table.tri td.fit{white-space:nowrap;overflow-wrap:normal}
 .pack{display:flex;gap:10px;align-items:center;min-width:220px}
 .thumb{flex:none;width:96px;height:54px;border-radius:6px;object-fit:cover;background:var(--line)}
 img.thumb{cursor:zoom-in}
@@ -552,7 +564,7 @@ def write_html(args, rows, usage, cities, gone, triangles):
 <p>Only cities loaded with the mod count. A pack used only in a city you have not loaded since installing the mod shows up as a candidate.</p>
 <div class="scroll"><table><tr><th>Name</th><th>Id</th><th>First seen</th><th>Last seen</th><th></th></tr>{city_rows}</table></div></section>
 {"".join(sections)}
-{triangles_section(triangles, {r["id"]: r["name"] for r in rows})}
+{triangles_section(triangles, {r["id"]: r for r in rows})}
 {warning}
 <section><h2>Used packs not loaded now <span class="n">{len(gone)}</span></h2><ul>{gone_rows or '<li class="empty">None.</li>'}</ul></section>
 </div>
