@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.14
+- When the loaded prefabs differ slightly from the saved inventory (another city, a mod added or removed), the inventory is now
+  built from the saved one: prefabs that are unchanged are copied and only new or moved ones are read. Before, any difference
+  re-read all prefabs, about 31 s of work spread over several minutes at 4 ms per frame.
+- A full read still happens when the saved inventory is from another version or older than 7 days.
+
 ## 0.1.13 (2026-12-24)
 - The inventory records the triangles of each LOD level for every object with its own meshes.
 - The report has a `Triangles` section for assets from outside the game, sortable, that flags heavy distant LODs.

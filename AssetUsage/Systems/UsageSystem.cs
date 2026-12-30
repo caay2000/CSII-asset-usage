@@ -39,6 +39,7 @@ namespace AssetUsage.Systems
         UsageLedger ledger;
         LoadedPrefabs loaded;
         Task<Inventory> saved;
+        Inventory known;
         Session session;
         DateTime nextFlush;
         int createdFrames;
@@ -193,11 +194,14 @@ namespace AssetUsage.Systems
                 return;
             }
 
+            var previous = loaded?.Inventory ?? known;
             loaded = LoadedPrefabs.Snapshot(prefabSystem);
             if (TryReuseSaved())
             {
                 return;
             }
+
+            loaded.Seed(previous);
 
             Mod.Log.Info(saved == null ? "The loaded prefabs changed; building the inventory over the next frames." : "The saved inventory is still being read; building the inventory over the next frames.");
         }
@@ -231,7 +235,14 @@ namespace AssetUsage.Systems
 
             var candidate = saved.Result;
             saved = null;
-            return loaded.TryReuse(candidate);
+            known = candidate;
+            if (loaded.TryReuse(candidate))
+            {
+                return true;
+            }
+
+            loaded.Seed(candidate);
+            return false;
         }
 
         void SaveInventory()
