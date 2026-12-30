@@ -22,8 +22,10 @@ namespace AssetUsage
         readonly List<PrefabBase> dependencies = new List<PrefabBase>();
         readonly Stopwatch working = new Stopwatch();
         Inventory building;
+        Inventory seed;
         int next;
         int failed;
+        int reused;
 
         LoadedPrefabs(PrefabBase[] prefabs, string[] keys, string[] types, string[] names)
         {
@@ -82,6 +84,18 @@ namespace AssetUsage
             return true;
         }
 
+        public bool Seed(Inventory previous)
+        {
+            if (Ready || seed != null || !InventoryFingerprint.SameBuild(previous, Fingerprint, DateTime.Now))
+            {
+                return false;
+            }
+
+            seed = previous;
+            Mod.Log.Info($"The saved inventory from {previous.GeneratedAt} is from this version but not for these exact prefabs; reusing what still matches.");
+            return true;
+        }
+
         public bool Step(TimeSpan budget)
         {
             if (Ready)
@@ -103,9 +117,9 @@ namespace AssetUsage
                 return false;
             }
 
-            building.GeneratedAt = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+            building.GeneratedAt = reused > 0 && seed != null ? seed.GeneratedAt : DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
             Inventory = building;
-            Mod.Log.Info($"Inventory: {prefabs.Length} prefabs in {Inventory.Packs.Count} packs read in {working.Elapsed.TotalSeconds:F1} s of work ({failed} failed).");
+            Mod.Log.Info($"Inventory: {prefabs.Length} prefabs in {Inventory.Packs.Count} packs, {reused} reused and {prefabs.Length - reused} read in {working.Elapsed.TotalSeconds:F1} s of work ({failed} failed).");
             LogSummary(Inventory);
             return true;
         }
@@ -125,7 +139,14 @@ namespace AssetUsage
                     throw new InvalidOperationException("the prefab was destroyed");
                 }
 
-                building.Add(types[index], names[index], PackResolver.Resolve(OriginOf(prefab)), Dependencies(prefab, components, dependencies));
+                var pack = PackResolver.Resolve(OriginOf(prefab));
+                if (building.AddFrom(seed, types[index], names[index], pack))
+                {
+                    reused++;
+                    return;
+                }
+
+                building.Add(types[index], names[index], pack, Dependencies(prefab, components, dependencies));
                 building.SetTriangles(keys[index], TrianglesOf(prefab));
             }
             catch (Exception e)

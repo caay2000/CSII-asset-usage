@@ -69,6 +69,23 @@ namespace AssetUsage.Core
             }
         }
 
+        public bool AddFrom(Inventory previous, string type, string name, PackRef pack)
+        {
+            string key = Key(type, name);
+            if (previous == null || !previous.Prefabs.TryGetValue(key, out var old) || old.Type != type || !old.Packs.Contains(pack.Id))
+            {
+                return false;
+            }
+
+            Add(type, name, pack, old.Refs);
+            if (old.Triangles != null)
+            {
+                SetTriangles(key, new List<int>(old.Triangles));
+            }
+
+            return true;
+        }
+
         public void SetTriangles(string key, List<int> triangles)
         {
             if (triangles != null && Prefabs.TryGetValue(key, out var prefab))

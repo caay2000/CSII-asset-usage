@@ -47,5 +47,24 @@ namespace AssetUsage.Tests
             Assert.False(InventoryFingerprint.Matches(Saved(null, Now), "f", Now));
             Assert.False(InventoryFingerprint.Matches(null, "f", Now));
         }
+
+        [Fact]
+        public void A_different_prefab_set_of_the_same_version_can_seed_a_new_inventory()
+        {
+            Assert.True(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.14", Now.AddDays(-1)), "5-cc-dd-v0.1.14", Now));
+        }
+
+        [Fact]
+        public void An_inventory_from_another_version_schema_or_age_cannot_seed()
+        {
+            Assert.False(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.13", Now.AddDays(-1)), "5-cc-dd-v0.1.14", Now));
+            Assert.False(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.14", Now.AddDays(-8)), "5-cc-dd-v0.1.14", Now));
+            Assert.False(InventoryFingerprint.SameBuild(Saved("3-aa-bb", Now.AddDays(-1)), "5-cc-dd-v0.1.14", Now));
+            Assert.False(InventoryFingerprint.SameBuild(Saved(null, Now), "5-cc-dd-v0.1.14", Now));
+            Assert.False(InventoryFingerprint.SameBuild(null, "5-cc-dd-v0.1.14", Now));
+            var other = Saved("3-aa-bb-v0.1.14", Now.AddDays(-1));
+            other.Schema = Inventory.CurrentSchema + 1;
+            Assert.False(InventoryFingerprint.SameBuild(other, "5-cc-dd-v0.1.14", Now));
+        }
     }
 }
