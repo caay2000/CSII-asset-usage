@@ -118,6 +118,7 @@ namespace AssetUsage
             }
 
             building.GeneratedAt = reused > 0 && seed != null ? seed.GeneratedAt : DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+            seed = null;
             Inventory = building;
             Mod.Log.Info($"Inventory: {prefabs.Length} prefabs in {Inventory.Packs.Count} packs, {reused} reused and {prefabs.Length - reused} read in {working.Elapsed.TotalSeconds:F1} s of work ({failed} failed).");
             LogSummary(Inventory);

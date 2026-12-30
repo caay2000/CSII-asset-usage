@@ -57,12 +57,35 @@ namespace AssetUsage.Tests
         }
 
         [Fact]
-        public void A_prefab_missing_from_the_new_set_is_not_carried_over()
+        public void A_prefab_in_two_packs_counts_each_pack_once()
         {
+            var previous = new Inventory();
+            previous.Add("BuildingPrefab", "House", Pack("pdx:1"), new[] { "A" });
+            previous.Add("BuildingPrefab", "House", Pack("pdx:2"), new[] { "B" });
             var built = new Inventory();
-            built.AddFrom(Previous(), "BuildingPrefab", "Other", Pack("pdx:1"));
 
-            Assert.DoesNotContain("BuildingPrefab:House", built.Prefabs.Keys);
+            Assert.True(built.AddFrom(previous, "BuildingPrefab", "House", Pack("pdx:1")));
+            Assert.True(built.AddFrom(previous, "BuildingPrefab", "House", Pack("pdx:2")));
+            Assert.True(built.AddFrom(previous, "BuildingPrefab", "House", Pack("pdx:1")));
+
+            Assert.Equal(new[] { "pdx:1", "pdx:2" }, built.Prefabs["BuildingPrefab:House"].Packs);
+            Assert.Equal(1, built.Packs["pdx:1"].PrefabCount);
+            Assert.Equal(1, built.Packs["pdx:2"].PrefabCount);
+            Assert.Equal(new[] { "A", "B" }, built.Prefabs["BuildingPrefab:House"].Refs);
+        }
+
+        [Fact]
+        public void A_record_without_triangles_stays_without_them_and_references_are_not_shared()
+        {
+            var previous = new Inventory();
+            previous.Add("BuildingPrefab", "House", Pack("pdx:1"), new[] { "A" });
+            var built = new Inventory();
+            built.AddFrom(previous, "BuildingPrefab", "House", Pack("pdx:1"));
+
+            built.Prefabs["BuildingPrefab:House"].Refs.Add("Z");
+
+            Assert.Null(built.Prefabs["BuildingPrefab:House"].Triangles);
+            Assert.Equal(new[] { "A" }, previous.Prefabs["BuildingPrefab:House"].Refs);
         }
     }
 }

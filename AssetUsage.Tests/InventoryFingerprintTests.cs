@@ -66,5 +66,13 @@ namespace AssetUsage.Tests
             other.Schema = Inventory.CurrentSchema + 1;
             Assert.False(InventoryFingerprint.SameBuild(other, "5-cc-dd-v0.1.14", Now));
         }
+
+        [Fact]
+        public void The_age_limit_and_future_dates_apply_to_seeds()
+        {
+            Assert.False(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.14", Now.AddDays(-7)), "5-cc-dd-v0.1.14", Now));
+            Assert.True(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.14", Now.AddDays(-7).AddMinutes(1)), "5-cc-dd-v0.1.14", Now));
+            Assert.False(InventoryFingerprint.SameBuild(Saved("3-aa-bb-v0.1.14", Now.AddMinutes(1)), "5-cc-dd-v0.1.14", Now));
+        }
     }
 }

@@ -2,9 +2,12 @@
 
 ## 0.1.14
 - When the loaded prefabs differ slightly from the saved inventory (another city, a mod added or removed), the inventory is now
-  built from the saved one: prefabs that are unchanged are copied and only new or moved ones are read. Before, any difference
-  re-read all prefabs, about 31 s of work spread over several minutes at 4 ms per frame.
-- A full read still happens when the saved inventory is from another version or older than 7 days.
+  built from the saved one: prefabs with the same type, name and pack are copied and only new or moved ones are read. Before,
+  any difference re-read all prefabs (31.5 s of work in a 148k-prefab setup, spread over 7.6 minutes at 4 ms per frame).
+- Only the type, name and pack are compared, so a mod update that changes the meshes or references of a prefab under the same
+  name shows up after at most 7 days, when the next full read happens.
+- A full read still happens when the saved inventory is from another version (the first start after updating from 0.1.13)
+  or older than 7 days.
 
 ## 0.1.13 (2026-12-24)
 - The inventory records the triangles of each LOD level for every object with its own meshes.
